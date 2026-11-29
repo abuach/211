@@ -160,13 +160,18 @@ Find your server's address again if you need it: `ip a` (the `172.27.x.x` one). 
 
 ### 🪟 From your Windows 11 VM
 
-9. In Proxmox, start your **Windows 11** VM (`cptr211-yourusername-w11d`) and open its **Console**. Open **File Explorer**, click in the **address bar**, and type (with your address):
+9. In Proxmox, start your **Windows 11** VM (`cptr211-yourusername-w11d`) and open its **Console**.
+    > 💡 Your **Windows Server** VM (`cptr211-yourusername-w2025s`) works too. The steps are the same.
+
+    Open **File Explorer**, click in the **address bar**, and type (with your address):
     ```
     \\172.27.60.123\sales
     ```
     Press **Enter**.
 10. In the *"Enter network credentials"* box, type **User name:** `alice` and the employee password. Leave *Remember my credentials* **unchecked**. Click **OK**.
     > 💡 If `alice` doesn't work, try `maria-linux\alice` (your server's name, a backslash, then the username).
+
+    > ⚠️ **Nothing happens, or "Windows cannot access"?** Check the Windows VM's address: open **Command Prompt**, run `ipconfig`, and look at **IPv4 Address**. It must start with `172.27.`. If it starts with `10.211.` (left over from the Windows labs), right-click Command Prompt → **Run as administrator**, then run `ipconfig /release` and then `ipconfig /renew`. If it still isn't `172.27.`, go to **Settings → Network & internet → Ethernet → IP assignment → Edit**, choose **Automatic (DHCP)**, and **Save**.
 11. You should see `q3-report.txt`! Double-click it to open it in Notepad.
 
 ### 🧪 Test it
