@@ -82,7 +82,7 @@ It's Monday morning. Alice calls: *"The Q3 sales report is gone! Bob says he did
 5. Let's "accidentally" delete it:
    ```bash
    sudo rm /srv/company/sales/q3-report.txt
-   ls -l /srv/company/sales
+   sudo ls -l /srv/company/sales
    ```
    It's gone, and there's no Recycle Bin.
 
@@ -93,8 +93,8 @@ It's Monday morning. Alice calls: *"The Q3 sales report is gone! Bob says he did
 
 7. Check that it's back **with the correct owner and group**:
    ```bash
-   ls -l /srv/company/sales
-   cat /srv/company/sales/q3-report.txt
+   sudo ls -l /srv/company/sales
+   sudo cat /srv/company/sales/q3-report.txt
    ```
    Because you ran `tar` with `sudo`, it restored the original owner (`alice`) and group (`sales`) too. 🦸
 
@@ -265,6 +265,7 @@ lab check 8
 
 | Problem | Fix |
 |---|---|
+| `ls: cannot open directory '/srv/company/sales': Permission denied` | You're `student`, who isn't in the sales group, so the folder is locked to you (that's the permissions working). Put `sudo` in front: `sudo ls -l /srv/company/sales` |
 | `tar: Cannot open: No such file or directory` | Does `/backups` exist? Is the path typed correctly? |
 | `tar: You must specify one of the ...` or `Cannot open` when you use `company-*.tar.gz` | You have more than one backup, so the `*` matched several files. Type the full file name instead (press **Tab** to fill it in). |
 | Restoring says `Not found in archive` | Use the path **without** the leading `/`: `srv/company/...`. Check the exact name with `tar -tzf`. |

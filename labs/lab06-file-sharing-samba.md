@@ -182,8 +182,9 @@ Find your server's address again if you need it: `ip a` (the `172.27.x.x` one). 
 
 13. Back in your **SSH window**, see that the file arrived on the Linux server:
     ```bash
-    ls -l /srv/company/sales
+    sudo ls -l /srv/company/sales
     ```
+    💡 Why `sudo`? You're logged in as `student`, who isn't in the **sales** group, so the folder is locked to you. That's the Lab 5 permissions doing their job! `sudo` lets you look as the administrator.
     ```
     -rw-rw----+ 1 alice sales 0 Oct 21 10:15 from-network.txt
     ```
@@ -245,6 +246,7 @@ lab check 6
 
 | Problem | Fix |
 |---|---|
+| `ls: cannot open directory '/srv/company/sales': Permission denied` | You're `student`, who isn't in the sales group, so the folder is locked to you (that's the permissions working). Put `sudo` in front: `sudo ls -l /srv/company/sales` |
 | `testparm` shows an error | Read the line number it mentions. Open the file with `sudo nano /etc/samba/smb.conf` and check for typos. If it's a mess, restore the backup with `sudo cp /etc/samba/smb.conf.bak /etc/samba/smb.conf` and redo step 5. |
 | Windows: *"The network path was not found"* | Check the address and use backslashes `\\`. Can you `ping` your server's address from PowerShell? Is smbd running? |
 | Windows: *"Multiple connections to a server... by the same user... are not allowed"* (error 1219) | You're still connected as someone else. Run `net use * /delete /y` in PowerShell and try again. |
@@ -267,6 +269,6 @@ That lists the shares (type alice's Samba password). Now copy a file into the sa
 ```bash
 echo "hello from smbclient" > /tmp/from-network.txt
 smbclient //localhost/sales -U alice -c 'put /tmp/from-network.txt from-network.txt'
-ls -l /srv/company/sales
+sudo ls -l /srv/company/sales
 ```
 You can also do the Part E tests with commands like `smbclient //localhost/hr -U alice -c 'ls'` (test 3) or `smbclient //localhost/sales -U carol -c 'put /etc/hostname carol.txt'` (test 2).
