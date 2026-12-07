@@ -164,9 +164,27 @@
 ```
 Check cron lines at **https://crontab.guru**
 
+## Disks and storage
+| Task | Windows | Linux |
+|---|---|---|
+| List disks and partitions | Disk Management | `lsblk` |
+| Free space on each disk | *This PC* | `df -h` |
+| How big is this folder? | Folder Properties → Size | `sudo du -sh /folder` |
+| Biggest folders, one level down | WinDirStat / TreeSize | `sudo du -xh --max-depth=1 /folder \| sort -h` |
+| Find huge files | | `sudo find / -xdev -size +1G` |
+| Initialize disk + new volume | Disk Management | `sudo parted /dev/sdb --script mklabel gpt mkpart data ext4 0% 100%` |
+| Format, with a label | Format → NTFS | `sudo mkfs.ext4 -L label /dev/sdb1` |
+| Give it a drive letter | Change Drive Letter | Mount it on a folder: `sudo mount /dev/sdb1 /folder` |
+| Eject / disconnect | Eject | `sudo umount /folder` |
+| Connect it at every boot | (automatic) | A line in `/etc/fstab`, e.g. `LABEL=label /folder ext4 defaults,nofail 0 2` |
+| Check fstab for typos | | `sudo findmnt --verify` |
+| Mount everything in fstab now | | `sudo systemctl daemon-reload` then `sudo mount -a` |
+
 ## The lab tool
 | Command | What it does |
 |---|---|
 | `lab check 3` | Check your work for Lab 3 |
 | `lab check all` | Check everything |
 | `lab hint 2` | (Lab 9) Hint for ticket 2 |
+| `sudo lab fill` | (Lab 10) Start the disk-full drill |
+| `sudo lab update` | Get the newest version of the lab tool |

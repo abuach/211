@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 # lab - helper tool for the CPTR 211 Linux labs
 #
-#   lab check <1-9|all>   check your work for a lab
+#   lab check <1-10|all>  check your work for a lab
 #   lab break             (Lab 9) break the server for the troubleshooting challenge
 #   lab hint <1-6> [more] (Lab 9) get a hint for a help desk ticket
+#   lab fill              (Lab 10) fill the system disk for the disk-full drill
 #   lab unbreak           undo everything "lab break" did (instructor escape hatch)
 #   lab update            download the newest version of this tool
 #   lab version           show the version
 #
 # Students: you do not need to read or change this file.
 
-LAB_VERSION="1.0"
+LAB_VERSION="1.1"
 COURSE_URL="https://raw.githubusercontent.com/abuach/211/main/labtools"
 STATE_DIR="/var/lib/cptr211"
 
@@ -96,6 +97,11 @@ has_host_ip() {
 
 host_ip() {
     ip -4 -o addr show scope global 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | grep -v '^10\.0\.2\.' | head -1
+}
+
+# How full a file system is, as a whole number, calculated the same way df's Use% is
+disk_use_pct() {
+    findmnt -bn -o USED,AVAIL "${1:-/}" | awk '{t = $1 + $2; if (t > 0) printf "%d", ($1 * 100 + t - 1) / t; else print 0}'
 }
 
 ufw_allows() {
@@ -421,17 +427,69 @@ check_lab9() {
         '! svc_active riverbend-sync && ! svc_enabled riverbend-sync && ! pgrep -f riverbend-sync'
 }
 
+FILL_FILE=/var/log/riverbend-sync/sync-debug.log
+
+check_lab10() {
+    section "Lab 10 · Disks and storage"
+    check "The server has a second disk" \
+        "Shut down, add a 10 GB SATA disk in Proxmox (Part A), and start the VM again. Check with:  lsblk" \
+        '[[ $(lsblk -dn -o TYPE | grep -cx disk) -ge 2 ]]'
+    check "A file system labeled 'backups' exists" \
+        "Partition and format the new disk (Part C):  sudo mkfs.ext4 -L backups /dev/sdb1" \
+        'blkid -L backups'
+    check "/etc/fstab mounts something at /backups" \
+        "Add the line from Part D, step 14 to the bottom of  sudo nano /etc/fstab" \
+        'awk '\''$1 !~ /^#/ && $2 == "/backups"'\'' /etc/fstab | grep -q .'
+    check "The fstab line finds the disk by LABEL= (or UUID=), not by /dev/sdb1" \
+        "Start the line with  LABEL=backups  (see Part D, step 14)" \
+        'awk '\''$1 !~ /^#/ && $2 == "/backups" {print $1}'\'' /etc/fstab | grep -Eq "^(LABEL|UUID)="'
+    soft_check "The fstab line includes 'nofail'" \
+        "Recommended: use  defaults,nofail  so the server still boots if this disk dies." \
+        'awk '\''$1 !~ /^#/ && $2 == "/backups" {print $4}'\'' /etc/fstab | grep -q nofail'
+    check "/backups is mounted from the new disk (yours: $(findmnt -n -o SOURCE /backups 2>/dev/null || echo 'not mounted'))" \
+        "Run:  sudo systemctl daemon-reload && sudo mount -a   then check with  df -h /backups" \
+        '[[ -n "$(blkid -L backups)" && "$(findmnt -n -o SOURCE /backups)" == "$(blkid -L backups)" ]]'
+    check "The server was rebooted after editing fstab, and /backups came back" \
+        "Run:  sudo reboot   then connect again and check  df -h /backups  (Part D, step 18)" \
+        'findmnt -n /backups && [[ $(awk '\''/^btime/ {print $2}'\'' /proc/stat) -gt $(stat -c %Y /etc/fstab) ]]'
+    check "Your Lab 8 backups were copied onto the new disk (with their dates)" \
+        "Copy them with  sudo cp -a  (keeps the dates). See Part D, step 16." \
+        'findmnt -n /backups && find /backups -maxdepth 1 -name "company-*.tar.gz" ! -newer /etc/fstab | grep -q .'
+    check "The old /backups-old folder has been cleaned up" \
+        "When the copy is complete, run:  sudo rm -r /backups-old" \
+        '[[ ! -e /backups-old ]]'
+    check "The backup script still works, and writes to the new disk" \
+        "Run it by hand to see the error:  sudo /usr/local/sbin/backup-company.sh" \
+        'findmnt -n /backups && /usr/local/sbin/backup-company.sh && [[ -n "$(find /backups -maxdepth 1 -name "company-*.tar.gz" -mmin -2)" ]]'
+
+    section "Lab 10 · Part E — The disk-full drill"
+    if [[ ! -f "$STATE_DIR/filled" ]]; then
+        fail "You ran the disk-full drill" "Run:  sudo lab fill   (Part E)"
+        return
+    fi
+    pass "You ran the disk-full drill on $(cat "$STATE_DIR/filled")"
+    check "The file that filled the disk has been found and deleted" \
+        "Follow Part E, step 22 to find the biggest folder, one level at a time." \
+        '[[ ! -e "$FILL_FILE" ]]'
+    check "The system disk is under 90% full (yours: $(disk_use_pct /)%)" \
+        "Check with  df -h /  and keep looking with  sudo du -xh --max-depth=1 / | sort -h" \
+        '[[ $(disk_use_pct /) -lt 90 ]]'
+    soft_check "The system disk uses all its free space (optional Challenge)" \
+        "Optional:  sudo lvextend -r -l +100%FREE /dev/ubuntu-vg/ubuntu-lv" \
+        '! command -v vgs || [[ -z "$(vgs --noheadings 2>/dev/null)" ]] || [[ $(vgs --noheadings -o vg_free_count 2>/dev/null | awk '\''{s += $1} END {print s+0}'\'') -eq 0 ]]'
+}
+
 run_check() {
     local n="$1"
     case "$n" in
-        1|2|3|4|5|6|7|8|9)
+        1|2|3|4|5|6|7|8|9|10)
             header "$n"
             "check_lab$n"
             summary
             ;;
         all)
-            header "1-9 (all)"
-            for n in 1 2 3 4 5 6 7 8 9; do "check_lab$n"; done
+            header "1-10 (all)"
+            for n in 1 2 3 4 5 6 7 8 9 10; do "check_lab$n"; done
             summary
             ;;
         *)
@@ -551,6 +609,45 @@ do_hint() {
     [[ -z "$more" ]] && echo "${DIM}(Still stuck? Run:  lab hint $t more)${RESET}"
 }
 
+# ================================================================= LAB 10: FILL
+
+do_fill() {
+    if [[ -e "$FILL_FILE" ]]; then
+        echo "The disk is already full of junk (since $(cat "$STATE_DIR/filled" 2>/dev/null))."
+        echo "Find it and delete it: Lab 10, Part E."
+        exit 1
+    fi
+
+    # Fill / until about 3% of it is left. fallocate reserves the space instantly
+    # without writing it, so this is quick and easy on the Proxmox storage.
+    local size avail leave bytes
+    size=$(findmnt -bn -o SIZE /)
+    avail=$(findmnt -bn -o AVAIL /)
+    [[ "$size" =~ ^[0-9]+$ && "$avail" =~ ^[0-9]+$ ]] || die "Could not read the size of the system disk."
+    leave=$((size * 3 / 100))
+    bytes=$((avail - leave))
+    (( bytes < 1073741824 )) && bytes=1073741824
+
+    mkdir -p "$(dirname "$FILL_FILE")"
+    local i
+    for i in $(seq 1 200); do
+        echo "$(date '+%b %d %H:%M:%S') $(hostname) riverbend-sync[2211]: DEBUG rescanning /srv/company (pass $i): 0 changes"
+    done > "$FILL_FILE"
+    fallocate -l "$bytes" "$FILL_FILE" || { rm -f "$FILL_FILE"; die "Could not fill the disk (fallocate failed)."; }
+
+    mkdir -p "$STATE_DIR"
+    date '+%Y-%m-%d %H:%M' > "$STATE_DIR/filled"
+
+    echo
+    echo "${RED}${BOLD}  *** Something just ate almost all of the free space on your system disk. ***${RESET}"
+    echo
+    echo "  Help desk ticket: \"I can't save anything on the server."
+    echo "  It says 'No space left on device.'\""
+    echo
+    echo "  Find out what's filling the disk and fix it: Lab 10, Part E."
+    echo "  Check your progress:  lab check 10"
+}
+
 # ================================================================= MAIN
 
 do_update() {
@@ -565,10 +662,11 @@ usage() {
     cat <<EOF
 ${BOLD}lab${RESET} — CPTR 211 Linux lab helper (version $LAB_VERSION)
 
-  lab check <1-9>       Check your work for a lab, e.g.  lab check 3
+  lab check <1-10>      Check your work for a lab, e.g.  lab check 3
   lab check all         Check every lab at once
   lab break             Lab 9 only: break the server for the troubleshooting challenge
   lab hint <1-6>        Lab 9 only: a hint for a help desk ticket (add "more" for a bigger hint)
+  lab fill              Lab 10 only: fill the system disk for the disk-full drill
   lab update            Download the newest version of this tool
   lab version           Show the version
 EOF
@@ -579,6 +677,7 @@ case "$1" in
     break)    need_root "$@"; do_break "$2" ;;
     unbreak)  need_root "$@"; do_unbreak ;;
     hint)     do_hint "$2" "$3" ;;
+    fill)     need_root "$@"; do_fill ;;
     update)   need_root "$@"; do_update ;;
     version)  echo "lab version $LAB_VERSION" ;;
     ""|help|-h|--help) usage ;;

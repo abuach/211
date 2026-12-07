@@ -290,14 +290,14 @@ Transition from history to logistics.
 
 ## You're the new sysadmin at Riverbend Outfitters
 
-A small outdoor-gear company needs its first Linux server. Over 9 class days you will:
+A small outdoor-gear company needs its first Linux server. Over 10 class days you will:
 
 1. **Install** it and connect to it remotely
 2. Create the **staff accounts** and department groups
 3. Lock down each department's **folders**
 4. **Share** them with the company's Windows PCs
 5. Watch for **break-in attempts** and turn on the firewall
-6. **Back it all up**, then fix it when it **breaks**
+6. **Back it all up**, fix it when it **breaks**, and give it a **second disk**
 
 <!--
 Each lab builds on the last, on the same server. Stress: finish each lab before the next class or you'll fall behind.
@@ -320,6 +320,7 @@ Each lab builds on the last, on the same server. Stress: finish each lab before 
 | 3 | 7 | Monitoring, logs & firewall | Task Manager, Event Viewer, Defender Firewall |
 | 3 | 8 | Backups & scheduled tasks | Windows Server Backup, Task Scheduler |
 | 3 | 9 | Automation & troubleshooting | PowerShell scripts, the help desk |
+| — | 10 | Disks & storage | Disk Management, drive letters |
 
 All labs are at **github.com/abuach/211**
 

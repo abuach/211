@@ -2,7 +2,7 @@
 
 These are the labs for the **Linux unit** (weeks 8-10) of **CPTR 211 Linux and Windows System Administration**. You've spent 7 weeks running Windows Server. Now you'll do the same jobs on **Linux**, and every lab shows you how the Linux way compares to the Windows way you already know.
 
-**The story:** you've just been hired as the sysadmin at **Riverbend Outfitters**, a small outdoor-gear company. Over 9 class days you'll build its Linux server: install it, create the staff accounts, lock down department folders, share them with Windows PCs, watch for attacks, back everything up, and fix it when it breaks.
+**The story:** you've just been hired as the sysadmin at **Riverbend Outfitters**, a small outdoor-gear company. Over 10 class days you'll build its Linux server: install it, create the staff accounts, lock down department folders, share them with Windows PCs, watch for attacks, back everything up, fix it when it breaks, and give it a second disk.
 
 ## The labs
 
@@ -18,6 +18,7 @@ These are the labs for the **Linux unit** (weeks 8-10) of **CPTR 211 Linux and W
 | 3 | 7 | [Monitoring, logs & firewall](labs/lab07-monitoring-and-security.md) | Spot problems and break-in attempts | Task Manager, Event Viewer, Defender Firewall |
 | 3 | 8 | [Backups & scheduled tasks](labs/lab08-backups-and-scheduling.md) | Back up, restore, and automate | Windows Server Backup, Task Scheduler |
 | 3 | 9 | [Automation & troubleshooting](labs/lab09-automation-and-troubleshooting.md) | Write a script, then fix a broken server | PowerShell scripts, the help desk |
+| — | 10 | [Disks & storage](labs/lab10-disks-and-storage.md) | Add a disk, mount it, and handle a full disk | Disk Management, drive letters |
 
 Each lab builds on the one before it, so **finish each lab before the next class.**
 
